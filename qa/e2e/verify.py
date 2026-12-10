@@ -134,10 +134,12 @@ def verify_logs(base_url):
         "Order 42 placed successfully",
         "Payment gateway timeout for order 43",
     }
-    assert {document["severity"]["text"] for document in documents} == {
+    assert {document["severityText"] for document in documents} == {
         "INFO",
         "ERROR",
     }
+    assert {document["severityNumber"] for document in documents} == {9, 17}
+    assert all("severity" not in document for document in documents)
     assert all(document["serviceName"] == "sample-service" for document in documents)
     assert len([document for document in documents if document.get("traceId")]) == 1
     assert all("@timestamp" in document for document in documents)
@@ -149,6 +151,11 @@ def verify_mappings(base_url):
     assert properties["traceId"]["type"] == "keyword"
     assert properties["startTime"]["type"] == "date_nanos"
     assert properties["indexedAt"]["type"] == "date_nanos"
+
+    response = request_json(base_url, "/logs-otel-v1/_mapping")
+    properties = response["logs-otel-v1"]["mappings"]["properties"]
+    assert properties["severityNumber"]["type"] == "integer"
+    assert properties["severityText"]["type"] == "keyword"
 
     response = request_json(base_url, "/otel-v2-apm-service-map/_mapping")
     properties = response["otel-v2-apm-service-map"]["mappings"]["properties"]

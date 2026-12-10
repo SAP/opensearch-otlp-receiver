@@ -51,10 +51,8 @@ public class LogsTransformerTests extends OpenSearchTestCase {
 
         assertEquals("1970-01-01T00:00:01Z", doc.get("time"));
         assertEquals("1970-01-01T00:00:02Z", doc.get("observedTimestamp"));
-        @SuppressWarnings("unchecked")
-        Map<String, Object> severity = (Map<String, Object>) doc.get("severity");
-        assertEquals(SeverityNumber.SEVERITY_NUMBER_ERROR.getNumber(), severity.get("number"));
-        assertEquals("ERROR", severity.get("text"));
+        assertEquals(SeverityNumber.SEVERITY_NUMBER_ERROR.getNumber(), doc.get("severityNumber"));
+        assertEquals("ERROR", doc.get("severityText"));
         assertEquals("something went wrong", doc.get("body"));
         assertEquals("my-svc", doc.get("serviceName"));
     }
