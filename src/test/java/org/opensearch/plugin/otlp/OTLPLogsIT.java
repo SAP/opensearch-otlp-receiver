@@ -60,6 +60,8 @@ public class OTLPLogsIT extends OTLPPluginITBase {
         assertMappingType(props, "spanId",  "keyword");
         assertMappingType(props, "time",    "date_nanos");
         assertMappingType(props, "flags",   "long");
+        assertMappingType(props, "severityNumber", "integer");
+        assertMappingType(props, "severityText", "keyword");
     }
 
     // ── document assertion ────────────────────────────────────────────────────
@@ -74,8 +76,9 @@ public class OTLPLogsIT extends OTLPPluginITBase {
 
         assertEquals("log-svc", src.get("serviceName"));
         assertEquals("test log message", src.get("body"));
-        assertEquals("ERROR", ((Map<?, ?>) src.get("severity")).get("text"));
-        assertEquals(17, ((Number) ((Map<?, ?>) src.get("severity")).get("number")).intValue());
+        assertEquals("ERROR", src.get("severityText"));
+        assertEquals(17, ((Number) src.get("severityNumber")).intValue());
+        assertFalse(src.containsKey("severity"));
 
         @SuppressWarnings("unchecked")
         Map<String, Object> attrs = (Map<String, Object>) src.get("attributes");

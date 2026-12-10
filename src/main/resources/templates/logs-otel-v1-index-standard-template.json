@@ -126,16 +126,12 @@
             }
           }
         },
-        "severity": {
-          "properties": {
-            "number": {
-              "type": "integer"
-            },
-            "text": {
-              "type": "keyword",
-              "ignore_above": 32
-            }
-          }
+        "severityNumber": {
+          "type": "integer"
+        },
+        "severityText": {
+          "type": "keyword",
+          "ignore_above": 32
         },
         "body": {
           "type": "text"

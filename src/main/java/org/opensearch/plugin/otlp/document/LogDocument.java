@@ -45,10 +45,8 @@ public class LogDocument implements ToXContent {
             .field("traceId", OTLPXContentUtils.hexFromBytes(logRecord.getTraceId()))
             .field("spanId", OTLPXContentUtils.hexFromBytes(logRecord.getSpanId()))
             .field("flags", logRecord.getFlags())
-            .startObject("severity")
-                .field("number", logRecord.getSeverityNumberValue())
-                .field("text", logRecord.getSeverityText())
-            .endObject()
+            .field("severityNumber", logRecord.getSeverityNumberValue())
+            .field("severityText", logRecord.getSeverityText())
             .field("droppedAttributesCount", logRecord.getDroppedAttributesCount());
         if (!logRecord.getEventName().isEmpty()) {
             builder.field("eventName", logRecord.getEventName());

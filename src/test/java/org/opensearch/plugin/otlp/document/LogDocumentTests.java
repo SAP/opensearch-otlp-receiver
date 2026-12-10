@@ -72,16 +72,15 @@ public class LogDocumentTests extends OpenSearchTestCase {
         assertEquals("0102030405060708", doc.get("spanId"));
     }
 
-    public void testSeverityNestedObject() throws Exception {
+    public void testSeverityFields() throws Exception {
         LogRecord log = LogRecord.newBuilder()
             .setSeverityNumber(SeverityNumber.SEVERITY_NUMBER_ERROR)
             .setSeverityText("ERROR")
             .build();
-        @SuppressWarnings("unchecked")
-        Map<String, Object> severity = (Map<String, Object>) toMap(log).get("severity");
-        assertNotNull(severity);
-        assertEquals(17, ((Number) severity.get("number")).intValue());
-        assertEquals("ERROR", severity.get("text"));
+        Map<String, Object> doc = toMap(log);
+        assertEquals(17, ((Number) doc.get("severityNumber")).intValue());
+        assertEquals("ERROR", doc.get("severityText"));
+        assertFalse(doc.containsKey("severity"));
     }
 
     public void testBodyWritten() throws Exception {
