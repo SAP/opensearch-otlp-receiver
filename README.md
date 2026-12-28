@@ -26,7 +26,7 @@ The plugin registers its gRPC services with OpenSearch's `transport-grpc` module
 
 ## Requirements
 
-- **[OpenSearch](https://opensearch.org/downloads.html) 3.9.0** — the plugin is built against and tested with this version; the `transport-grpc` module (bundled with OpenSearch 3.9.0) must be enabled
+- **[OpenSearch](https://opensearch.org/downloads.html) 3.10.0** — the plugin is built against and tested with this version; the `transport-grpc` module (bundled with OpenSearch 3.10.0) must be enabled
 - **Java 21** — required to build the plugin from source
 - **[Docker](https://www.docker.com/) and Docker Compose** — required to run the sample setup and load tests
 - **[OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) or any OTLP-compatible SDK** — to send telemetry data to the plugin
@@ -181,7 +181,7 @@ telemetry.otel.metrics.exporter.class: io.opentelemetry.exporter.otlp.metrics.Ot
 ## Limitations
 
 - This project is a proof of concept and is not production-ready.
-- Only tested with OpenSearch 3.9.0.
+- Only tested with OpenSearch 3.10.0.
 - Service-map v2 currently covers instrumented service-to-service edges and leaf
   services. Synthesized database, messaging, and external dependency nodes are
   not yet generated.
