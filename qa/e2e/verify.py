@@ -79,6 +79,8 @@ def verify_spans(base_url):
     assert all(len(document["traceId"]) == 32 for document in documents)
     assert all(len(document["spanId"]) == 16 for document in documents)
     assert len([document for document in documents if document.get("parentSpanId")]) == 1
+    assert all("traceGroup" not in document for document in documents)
+    assert all("traceGroupFields" not in document for document in documents)
 
 
 def verify_metrics(base_url):
@@ -151,6 +153,8 @@ def verify_mappings(base_url):
     assert properties["traceId"]["type"] == "keyword"
     assert properties["startTime"]["type"] == "date_nanos"
     assert properties["indexedAt"]["type"] == "date_nanos"
+    assert "traceGroup" not in properties
+    assert "traceGroupFields" not in properties
 
     response = request_json(base_url, "/logs-otel-v1/_mapping")
     properties = response["logs-otel-v1"]["mappings"]["properties"]

@@ -35,24 +35,6 @@ public final class OTLPPluginSettings {
     public static final Setting<Boolean> CREATE_TEMPLATES = Setting.boolSetting(
         "plugins.otlp.index.create_templates", true, Setting.Property.NodeScope);
 
-    public static final Setting<Boolean> ENRICHMENT_ENABLED = Setting.boolSetting(
-        "plugins.otlp.traces.enrichment.enabled", true, Setting.Property.NodeScope);
-
-    public static final Setting<TimeValue> ENRICHMENT_INTERVAL = Setting.timeSetting(
-        "plugins.otlp.traces.enrichment.interval",
-        new TimeValue(60, TimeUnit.SECONDS), Setting.Property.NodeScope);
-
-    public static final Setting<TimeValue> ENRICHMENT_LOOKBACK_WINDOW = Setting.timeSetting(
-        "plugins.otlp.traces.enrichment.lookback_window",
-        new TimeValue(5, TimeUnit.MINUTES), Setting.Property.NodeScope);
-
-    public static final Setting<TimeValue> ENRICHMENT_TRACE_CUTOFF = Setting.timeSetting(
-        "plugins.otlp.traces.enrichment.trace_cutoff",
-        new TimeValue(10, TimeUnit.MINUTES), Setting.Property.NodeScope);
-
-    public static final Setting<Integer> ENRICHMENT_BATCH_SIZE = Setting.intSetting(
-        "plugins.otlp.traces.enrichment.batch_size", 1000, 1, Setting.Property.NodeScope);
-
     public static final Setting<String> SERVICE_MAP_INDEX = Setting.simpleString(
         "plugins.otlp.service_map.index", "otel-v2-apm-service-map", Setting.Property.NodeScope);
 
@@ -81,8 +63,6 @@ public final class OTLPPluginSettings {
         ENABLED,
         TRACES_INDEX, LOGS_INDEX, METRICS_INDEX,
         CREATE_TEMPLATES,
-        ENRICHMENT_ENABLED, ENRICHMENT_INTERVAL, ENRICHMENT_LOOKBACK_WINDOW,
-        ENRICHMENT_TRACE_CUTOFF, ENRICHMENT_BATCH_SIZE,
         SERVICE_MAP_ENABLED, SERVICE_MAP_INDEX, SERVICE_MAP_INTERVAL,
         SERVICE_MAP_LOOKBACK_WINDOW, SERVICE_MAP_GROUP_BY_ATTRIBUTES,
         MAX_INFLIGHT_REQUESTS, REQUIRE_ALIAS

@@ -82,6 +82,6 @@ EOF
 
 echo ""
 echo "Traces sent (frontend-service → backend-service)."
-echo "After the enrichment interval (~60 s) verify with:"
+echo "After the service-map interval (~60 s) verify with:"
 echo "  curl -s 'http://localhost:9200/otel-v1-apm-span/_search?pretty&size=2'"
 echo "  curl -s 'http://localhost:9200/otel-v2-apm-service-map/_search?pretty'"

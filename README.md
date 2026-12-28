@@ -182,6 +182,9 @@ telemetry.otel.metrics.exporter.class: io.opentelemetry.exporter.otlp.metrics.Ot
 
 - This project is a proof of concept and is not production-ready.
 - Only tested with OpenSearch 3.10.0.
+- The receiver targets current APM trace, log-correlation, and v2 service-map
+  experiences. It does not populate `traceGroup` or `traceGroupFields`, which
+  are required by legacy Trace Analytics views.
 - Service-map v2 currently covers instrumented service-to-service edges and leaf
   services. Synthesized database, messaging, and external dependency nodes are
   not yet generated.

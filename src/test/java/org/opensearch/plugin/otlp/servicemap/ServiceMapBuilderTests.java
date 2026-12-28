@@ -25,7 +25,6 @@ import org.opensearch.core.action.ActionListener;
 import org.opensearch.core.action.ActionResponse;
 import org.opensearch.core.rest.RestStatus;
 import org.opensearch.index.query.TermsQueryBuilder;
-import org.opensearch.plugin.otlp.index.TraceGroupEnricherTests;
 import org.opensearch.search.SearchHit;
 import org.opensearch.search.SearchHits;
 import org.opensearch.search.builder.SearchSourceBuilder;
@@ -56,7 +55,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-1", "client", null, "frontend", "SPAN_KIND_CLIENT", "POST /checkout");
         Map<String, Object> serverSpan = span(
             "trace-1", "server", "client", "checkout", "SPAN_KIND_SERVER", "Checkout");
-        TraceGroupEnricherTests.StubClient client = stub(List.of(clientSpan, serverSpan));
+        StubOpenSearchClient client = stub(List.of(clientSpan, serverSpan));
 
         builder(client, FIRST_TICK, List.of()).run();
 
@@ -115,8 +114,8 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         assertEquals(0, stateStore.commitCount);
     }
 
-    public void testServerWithoutRootOrTraceGroupEmitsLeaf() {
-        TraceGroupEnricherTests.StubClient client = stub(List.of(
+    public void testServerWithoutRootEmitsLeaf() {
+        StubOpenSearchClient client = stub(List.of(
             span("trace-orphan", "server", "missing", "worker", "SPAN_KIND_SERVER", "consume")));
 
         builder(client, FIRST_TICK, List.of()).run();
@@ -124,7 +123,6 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         Map<String, Object> leaf = documents(onlyBulk(client)).get(0);
         assertNode(leaf, "sourceNode", "worker", "generic:default");
         assertNull(leaf.get("targetNode"));
-        assertFalse("v2 documents do not contain trace groups", leaf.containsKey("traceGroupName"));
     }
 
     public void testSameServiceCallDoesNotEmitAnEdge() {
@@ -132,7 +130,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-same", "client", null, "orders", "SPAN_KIND_CLIENT", "internal call");
         Map<String, Object> serverSpan = span(
             "trace-same", "server", "client", "orders", "SPAN_KIND_SERVER", "internal handler");
-        TraceGroupEnricherTests.StubClient client = stub(List.of(clientSpan, serverSpan));
+        StubOpenSearchClient client = stub(List.of(clientSpan, serverSpan));
 
         builder(client, FIRST_TICK, List.of()).run();
 
@@ -146,7 +144,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-late", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /late");
         Map<String, Object> serverSpan = span(
             "trace-late", "server", "client", "backend", "SPAN_KIND_SERVER", "late handler");
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             List.of(serverSpan), List.of(serverSpan),
             List.of(clientSpan, serverSpan), List.of(clientSpan, serverSpan)));
         ServiceMapBuilder builder = builder(client, FIRST_TICK, List.of());
@@ -167,8 +165,8 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         List<Map<String, Object>> spans = List.of(
             span("trace-history", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("trace-history", "server", "client", "catalog", "SPAN_KIND_SERVER", "ListItems"));
-        TraceGroupEnricherTests.StubClient firstClient = stub(spans);
-        TraceGroupEnricherTests.StubClient secondClient = stub(spans);
+        StubOpenSearchClient firstClient = stub(spans);
+        StubOpenSearchClient secondClient = stub(spans);
 
         builder(firstClient, FIRST_TICK, List.of()).run();
         builder(secondClient, SECOND_TICK, List.of()).run();
@@ -189,8 +187,8 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
                 "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("a0000000000000000000000000000000", "server", "client",
                 "catalog", "SPAN_KIND_SERVER", "ListItems"));
-        TraceGroupEnricherTests.StubClient firstClient = stub(spans);
-        TraceGroupEnricherTests.StubClient retryClient = stub(spans);
+        StubOpenSearchClient firstClient = stub(spans);
+        StubOpenSearchClient retryClient = stub(spans);
 
         builder(firstClient, FIRST_TICK.plusSeconds(5), List.of()).run();
         builder(retryClient, FIRST_TICK.plusSeconds(55), List.of()).run();
@@ -203,7 +201,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     public void testTraceIdPrefixIsAppliedToSearch() {
-        TraceGroupEnricherTests.StubClient client = stub(List.of(
+        StubOpenSearchClient client = stub(List.of(
             span("a0000000000000000000000000000000", "server", null,
                 "catalog", "SPAN_KIND_SERVER", "ListItems")));
 
@@ -216,7 +214,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     public void testDiscoveryUsesDocValuesAndAvoidsIdFielddata() {
-        TraceGroupEnricherTests.StubClient client = stub(List.of(
+        StubOpenSearchClient client = stub(List.of(
             span("trace-doc-values", "server", null,
                 "catalog", "SPAN_KIND_SERVER", "ListItems")));
 
@@ -234,7 +232,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     public void testTraceLoadUsesDocValuesWithoutSource() {
-        TraceGroupEnricherTests.StubClient client = stub(List.of(
+        StubOpenSearchClient client = stub(List.of(
             span("trace-doc-values", "server", null,
                 "catalog", "SPAN_KIND_SERVER", "ListItems")));
 
@@ -259,7 +257,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "payments", "SPAN_KIND_SERVER", "charge");
         serverSpan.put("resource", Map.of("attributes", Map.of(
             "service.version", "2.4.0")));
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(
+        StubOpenSearchClient client = new StubOpenSearchClient(
             List.of(List.of(serverSpan), List.of(serverSpan)),
             Set.of("resource.attributes.service.version"));
 
@@ -319,7 +317,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "deployment.environment.name", "production",
             "service.version", "2.4.0",
             "k8s.cluster.name", "eu-central")));
-        TraceGroupEnricherTests.StubClient client = stub(List.of(serverSpan));
+        StubOpenSearchClient client = stub(List.of(serverSpan));
 
         builder(client, FIRST_TICK, List.of("service.version", "k8s.cluster.name")).run();
 
@@ -338,7 +336,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-entry", "client", "entry", "frontend", "SPAN_KIND_CLIENT", "HTTP GET");
         Map<String, Object> downstream = span(
             "trace-entry", "downstream", "client", "inventory", "SPAN_KIND_SERVER", "Reserve");
-        TraceGroupEnricherTests.StubClient client = stub(List.of(entry, clientCall, downstream));
+        StubOpenSearchClient client = stub(List.of(entry, clientCall, downstream));
 
         builder(client, FIRST_TICK, List.of()).run();
 
@@ -354,7 +352,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         Map<String, Object> lateClient = span(
             "trace-leaf", "client", "internal", "checkout", "SPAN_KIND_CLIENT", "HTTP GET");
         lateClient.put("indexedAt", FIRST_TICK.plusSeconds(20).toString());
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             List.of(server, internal), List.of(server, internal),
             List.of(lateClient), List.of(server, internal, lateClient)));
         ServiceMapBuilder builder = builder(client, FIRST_TICK.plusSeconds(30), List.of());
@@ -372,7 +370,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-complete", "server", null, "checkout", "SPAN_KIND_SERVER", "Checkout");
         Map<String, Object> client = span(
             "trace-complete", "client", "server", "checkout", "SPAN_KIND_CLIENT", "HTTP GET");
-        TraceGroupEnricherTests.StubClient stub = stub(List.of(server, client));
+        StubOpenSearchClient stub = stub(List.of(server, client));
 
         builder(stub, FIRST_TICK, List.of()).run();
 
@@ -385,7 +383,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             span("trace-a", "server-a", "client-a", "catalog", "SPAN_KIND_SERVER", "ListItems"),
             span("trace-b", "client-b", null, "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("trace-b", "server-b", "client-b", "catalog", "SPAN_KIND_SERVER", "ListItems"));
-        TraceGroupEnricherTests.StubClient client = stub(spans);
+        StubOpenSearchClient client = stub(spans);
 
         builder(client, FIRST_TICK, List.of()).run();
 
@@ -398,7 +396,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-duplicate", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /items");
         Map<String, Object> serverSpan = span(
             "trace-duplicate", "server", "client", "catalog", "SPAN_KIND_SERVER", "ListItems");
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             Collections.nCopies(10_000, clientSpan),
             List.of(serverSpan),
             List.of(clientSpan, serverSpan)));
@@ -417,7 +415,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         for (int i = 1; i <= 10_000; i++) {
             firstPage.add(discoveryHit(hexTraceId(i)));
         }
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             firstPage,
             List.of(discoveryHit(hexTraceId(10_001))),
             List.of(),
@@ -440,7 +438,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         List<Map<String, Object>> spans = List.of(
             span("trace-overlap", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("trace-overlap", "server", "client", "catalog", "SPAN_KIND_SERVER", "ListItems"));
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             spans, spans, spans, spans));
         ServiceMapBuilder builder = builder(client, FIRST_TICK, List.of());
 
@@ -463,7 +461,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             "trace-operation", "entry", null, "frontend",
             "SPAN_KIND_SERVER", "POST /orders");
         lateEntry.put("indexedAt", FIRST_TICK.plusSeconds(20).toString());
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(List.of(
+        StubOpenSearchClient client = new StubOpenSearchClient(List.of(
             List.of(clientCall, downstream), List.of(clientCall, downstream),
             List.of(lateEntry), List.of(lateEntry, clientCall, downstream)));
         ServiceMapBuilder builder = builder(client, FIRST_TICK.plusSeconds(30), List.of());
@@ -485,7 +483,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         List<Map<String, Object>> spans = List.of(
             span("trace-metrics", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("trace-metrics", "server", "client", "catalog", "SPAN_KIND_SERVER", "ListItems"));
-        TraceGroupEnricherTests.StubClient client = stub(spans);
+        StubOpenSearchClient client = stub(spans);
         ServiceMapMetricsTests.RecordingMetricsRegistry registry =
             new ServiceMapMetricsTests.RecordingMetricsRegistry();
         ServiceMapMetrics metrics = new ServiceMapMetrics();
@@ -508,7 +506,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
             span("trace-metrics", "client", null, "frontend", "SPAN_KIND_CLIENT", "GET /items"),
             span("trace-metrics", "server", "client", "catalog", "SPAN_KIND_SERVER", "ListItems"));
         Map<String, Object> malformed = discoveryHit("not-a-canonical-trace-id");
-        TraceGroupEnricherTests.StubClient client = new TraceGroupEnricherTests.StubClient(
+        StubOpenSearchClient client = new StubOpenSearchClient(
             List.of(List.of(malformed, spans.get(0), spans.get(1)), spans));
         ServiceMapMetricsTests.RecordingMetricsRegistry registry =
             new ServiceMapMetricsTests.RecordingMetricsRegistry();
@@ -561,8 +559,8 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         assertEquals(1, registry.histogram(ServiceMapMetrics.RUN_DURATION).samples.size());
     }
 
-    private static TraceGroupEnricherTests.StubClient stub(List<Map<String, Object>> spans) {
-        return new TraceGroupEnricherTests.StubClient(List.of(spans, spans));
+    private static StubOpenSearchClient stub(List<Map<String, Object>> spans) {
+        return new StubOpenSearchClient(List.of(spans, spans));
     }
 
     private static void assertIncompleteSearchRejected(
@@ -620,12 +618,12 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     private static ServiceMapBuilder builder(
-            TraceGroupEnricherTests.StubClient client, Instant time, List<String> groupByAttributes) {
+            StubOpenSearchClient client, Instant time, List<String> groupByAttributes) {
         return builder(client, time, groupByAttributes, null);
     }
 
     private static ServiceMapBuilder builder(
-            TraceGroupEnricherTests.StubClient client,
+            StubOpenSearchClient client,
             Instant time,
             ServiceMapStateStore stateStore) {
         return new ServiceMapBuilder(
@@ -643,7 +641,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     private static ServiceMapBuilder builder(
-            TraceGroupEnricherTests.StubClient client,
+            StubOpenSearchClient client,
             Instant time,
             List<String> groupByAttributes,
             String traceIdPrefix) {
@@ -651,7 +649,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
     }
 
     private static ServiceMapBuilder builder(
-            TraceGroupEnricherTests.StubClient client,
+            StubOpenSearchClient client,
             Instant time,
             List<String> groupByAttributes,
             String traceIdPrefix,
@@ -719,7 +717,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         }, 0);
     }
 
-    private static BulkRequest onlyBulk(TraceGroupEnricherTests.StubClient client) {
+    private static BulkRequest onlyBulk(StubOpenSearchClient client) {
         assertEquals("expected one bulk request", 1, client.bulkRequests.size());
         return client.bulkRequests.get(0);
     }
@@ -747,7 +745,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         assertEquals(environment, keys.get("environment"));
     }
 
-    private static final class IncompleteSearchClient extends TraceGroupEnricherTests.StubClient {
+    private static final class IncompleteSearchClient extends StubOpenSearchClient {
         private final int incompleteSearchIndex;
         private final SearchResponse incompleteResponse;
         private int searchCount;
@@ -775,7 +773,7 @@ public class ServiceMapBuilderTests extends OpenSearchTestCase {
         }
     }
 
-    private static final class BulkResponseClient extends TraceGroupEnricherTests.StubClient {
+    private static final class BulkResponseClient extends StubOpenSearchClient {
         private final BulkResponse bulkResponse;
 
         private BulkResponseClient(

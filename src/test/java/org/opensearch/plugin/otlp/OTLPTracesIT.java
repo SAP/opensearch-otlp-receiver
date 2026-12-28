@@ -67,6 +67,8 @@ public class OTLPTracesIT extends OTLPPluginITBase {
         assertMappingType(props, "durationInNanos", "long");
         assertMappingType(props, "startTime",       "date_nanos");
         assertMappingType(props, "endTime",         "date_nanos");
+        assertFalse("traceGroup mapping must be removed", props.containsKey("traceGroup"));
+        assertFalse("traceGroupFields mapping must be removed", props.containsKey("traceGroupFields"));
     }
 
     // ── document assertion ────────────────────────────────────────────────────
@@ -84,6 +86,8 @@ public class OTLPTracesIT extends OTLPPluginITBase {
         assertEquals("SPAN_KIND_SERVER", src.get("kind"));
         assertNotNull("traceId must be present", src.get("traceId"));
         assertNotNull("spanId must be present", src.get("spanId"));
+        assertFalse("traceGroup must not be added", src.containsKey("traceGroup"));
+        assertFalse("traceGroupFields must not be added", src.containsKey("traceGroupFields"));
 
         @SuppressWarnings("unchecked")
         Map<String, Object> attrs = (Map<String, Object>) src.get("attributes");
