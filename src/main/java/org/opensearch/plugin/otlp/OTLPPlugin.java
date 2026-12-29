@@ -24,7 +24,6 @@ import org.opensearch.env.Environment;
 import org.opensearch.env.NodeEnvironment;
 import org.opensearch.plugin.otlp.server.OTLPGrpcServiceFactory;
 import org.opensearch.plugin.otlp.index.IndexTemplateManager;
-import org.opensearch.plugin.otlp.index.TraceGroupEnricher;
 import org.opensearch.plugin.otlp.servicemap.ServiceMapMetrics;
 import org.opensearch.plugin.otlp.task.ServiceMapGenerationConfig;
 import org.opensearch.plugin.otlp.task.ServiceMapTaskCoordinator;
@@ -124,18 +123,6 @@ public class OTLPPlugin extends Plugin implements TelemetryAwarePlugin, Persiste
 
         if (OTLPPluginSettings.CREATE_TEMPLATES.get(settings)) {
             components.add(new IndexTemplateManager(client, clusterService));
-        }
-
-        if (OTLPPluginSettings.ENRICHMENT_ENABLED.get(settings)) {
-            String tracesIndex = OTLPPluginSettings.TRACES_INDEX.get(settings);
-            components.add(new TraceGroupEnricher(
-                client,
-                threadPool,
-                tracesIndex,
-                OTLPPluginSettings.ENRICHMENT_INTERVAL.get(settings),
-                OTLPPluginSettings.ENRICHMENT_LOOKBACK_WINDOW.get(settings),
-                OTLPPluginSettings.ENRICHMENT_TRACE_CUTOFF.get(settings),
-                OTLPPluginSettings.ENRICHMENT_BATCH_SIZE.get(settings)));
         }
 
         return components;
